@@ -106,8 +106,6 @@ RULES = (
      'xiaohongshu_ingest = ["SKILL.md", "*.md", "*.txt", "*.yaml", "*.yml", "*.json", "scripts/*", "references/*", "assets/*"]\n',
      ""),
     # --- test expectations ------------------------------------------------------------
-    ("tests/test_install_skill.py", "self.assertEqual(len(installed), 14)",
-     "self.assertEqual(len(installed), 13)"),
     ("tests/test_install_skill.py",
      'install_skill.install_skills(["x-ingest", "xiaohongshu-ingest", "knowledge-base-management"], destination)',
      'install_skill.install_skills(["x-ingest", "knowledge-base-management"], destination)'),
@@ -140,8 +138,8 @@ RULES = (
      "`setup.sh` 接受全部 14 个完整技能目录名及原有简写。`x-ingest` 和 `xiaohongshu-ingest` 默认保持图文轻量能力；",
      "`setup.sh` 接受全部 13 个完整技能目录名及原有简写。`x-ingest` 默认保持图文轻量能力；"),
     ("docs/installation.md",
-     "测试会把全部 14 个安装产物分别移动到独立目录，用 Python 隔离模式导入每个脚本，并实际执行 X / 小红书的手动采集与知识库检索。",
-     "测试会把全部 13 个安装产物分别移动到独立目录，用 Python 隔离模式导入每个脚本，并实际执行 X 的手动采集与知识库检索。"),
+     "并实际执行 X / 小红书的手动采集与知识库检索。",
+     "并实际执行 X 的手动采集与知识库检索。"),
     ("docs/creator-workflow.md", "| X / 小红书 |", "| X |"),
     ("docs/subscription-architecture.md", "（X、小红书、抖音、B站）", "（X、抖音、B站）"),
     ("docs/subscriptions.md", "X、小红书、抖音、B站、公众号账号扫描不在支持范围",
@@ -317,7 +315,7 @@ the MCP server and the other 13 skills — is unchanged from the fork.
 
     bash setup.sh            # check the environment (no packages installed)
     python3 tools/install_skill.py --list
-    python3 tools/install_skill.py --all --dest ~/.claude/skills
+    python3 tools/install_skill.py --bundle --dest ~/.claude/skills
 
 `install_skill.py` copies self-contained skill directories; it never installs
 Python packages and never overwrites an existing skill. Optional runtime

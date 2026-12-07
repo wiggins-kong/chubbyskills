@@ -18,8 +18,8 @@ class PortableSkillInstallTest(unittest.TestCase):
             base = Path(temporary)
             destination = base / "installed"
             installed = install_skill.install_skills(sorted(install_skill.SUPPORTED_SKILLS), destination)
-            self.assertEqual(len(installed), 14)
             self.assertEqual(set(install_skill.SUPPORTED_SKILLS), {path.parent.name for path in ROOT.glob("*/SKILL.md")})
+            self.assertEqual({path.name for path in installed}, install_skill.SUPPORTED_SKILLS)
             # Do not leave siblings or the original repository on Python's path.
             for skill in installed:
                 with self.subTest(skill=skill.name):
@@ -165,7 +165,7 @@ class SetupDependencyRoutingTest(unittest.TestCase):
             return result, log.read_text() if log.exists() else ""
 
     def test_full_names_route_to_expected_dependencies(self):
-        for name in sorted(install_skill.SUPPORTED_SKILLS):
+        for name in sorted(install_skill.BUNDLED_SKILLS):
             with self.subTest(name=name):
                 result, calls = self.run_setup([name])
                 self.assertEqual(result.returncode, 0, result.stdout + result.stderr)

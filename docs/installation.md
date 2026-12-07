@@ -1,5 +1,7 @@
 # 安装到 Agent
 
+抖音采集通过 `chubby` 提供，使用 `python3 tools/install_skill.py --bundle --dest <Agent-skills目录>` 安装。
+
 先获取完整仓库，再用安装器生成可以独立移动的 Skill 目录。安装器只复制源码及仓库内的公共模块，不安装 Python 包，也不启动或配置 Agent。
 
 ```bash
@@ -54,4 +56,4 @@ VAULT_DIR=/path/to/vault python3 /path/to/agent/skills/knowledge-base-management
 
 ## 安装验收范围
 
-测试会把全部 14 个安装产物分别移动到独立目录，用 Python 隔离模式导入每个脚本，并实际执行 X / 小红书的手动采集与知识库检索。这个检查验证分发与本地依赖完整性；平台在线采集与音频转录仍须分别验收。
+测试会把独立技能和 `chubby` 合并包分别移动到独立目录，用 Python 隔离模式导入脚本，并实际执行 X / 小红书的手动采集与知识库检索。这个检查验证分发与本地依赖完整性；平台在线采集与音频转录仍须分别验收。

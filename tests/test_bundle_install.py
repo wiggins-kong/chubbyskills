@@ -83,7 +83,14 @@ class UnifiedBundleInstallTest(unittest.TestCase):
             manifest = json.loads((moved / "installation.json").read_text(encoding="utf-8"))
             self.assertTrue(manifest["bundle"])
             self.assertEqual(manifest["skill"], "chubby")
-            self.assertEqual(set(manifest["skills"]), set(install_skill.SUPPORTED_SKILLS))
+            self.assertEqual(set(manifest["skills"]), install_skill.BUNDLED_SKILLS)
+
+            guide = "douyin-transcribe/references/runtime-setup.md"
+            self.assertIn(guide, content)
+            self.assertTrue((moved / guide).is_file())
+            self.assertTrue((moved / "douyin-transcribe" / "scripts" / "transcribe.py").is_file())
+            with self.assertRaisesRegex(ValueError, "Unknown skill: douyin-transcribe"):
+                install_skill.install_skills(["douyin-transcribe"], dest)
 
     def test_bundled_scripts_isolated_import_and_ingest_from_external_cwd(self):
         with tempfile.TemporaryDirectory() as temporary:

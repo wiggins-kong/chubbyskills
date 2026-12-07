@@ -16,7 +16,7 @@
 | 抖音图文 | 支持 `/note/`、`/slides/`：原文 + 图片本地化到 `<标题>.assets/`，不再报「不是视频」 |
 | 知乎采集 | 回答（`/answer/`）与专栏输出完整图文 Markdown 并本地化图片到 `<标题>.assets/`；图文混排视频时保留完整正文与视频链接；纯问题链接（`/question/<qid>` 无 `/answer/`）直接拒抓并提示；纯视频与 `/video/`、`/zvideo/` 走 `yt-dlp` + `SenseVoice-Small` |
 | 桌面 CDP 兜底 | `chubby_common/cdp.py` 优先轻量快路径，被拦时回退本机 `Edge`/`Chrome` + `websocket-client` 与每站点独立本地 profile（无头校验失败弹 180 秒有头窗口），覆盖 B 站防字幕退化、公众号/播客免登录 DOM 门禁、知乎与 `yt-dlp`/X 回退 |
-| 14 合 1 技能包 | `install_skill.py --bundle` 将 14 个技能合并安装为单一 `chubby` 技能目录（仅 1 个根 `SKILL.md` + `tools/chubby_ingest.py` + 4 份 `references/*.md` 工作流指南） |
+| 14 合 1 技能包 | `install_skill.py --bundle` 将 14 项能力合并安装为单一 `chubby` 技能目录，抖音采集由 `chubby` 提供 |
 | 新机器部署 | `douyin-transcribe/scripts/bootstrap.py`：检查 → 补齐 → 用真实链接验真 |
 
 ## 14 合 1 统一技能包安装
@@ -42,29 +42,18 @@ python3 tools/install_skill.py --bundle --clean-legacy --dest <你的 agent skil
 
 ## 抖音：新机器起步
 
-```bash
-git clone https://github.com/wiggins-kong/chubbyskills.git
-cd chubbyskills
-python3 tools/install_skill.py douyin-transcribe --dest <你的 agent skills 目录>
-```
-
-在装好的技能目录里，先让脚本告诉你还缺什么：
+按上面的步骤安装 `chubby`。在装好的 `chubby/` 目录里检查抓取环境：
 
 ```bash
-python3 scripts/bootstrap.py                  # 逐项检查，缺什么打印安装命令
-python3 scripts/bootstrap.py --install        # 只装 websocket-client
-python3 scripts/bootstrap.py --probe "<一条真实的抖音链接>"   # 抓一次，确认跑通
+python3 douyin-transcribe/scripts/bootstrap.py
+python3 douyin-transcribe/scripts/bootstrap.py --probe "<一条真实的抖音链接>"
 ```
 
-抓取需要 Python 3.9+、`websocket-client` 和 Edge/Chrome/Chromium 109+；视频转文字另需
-`ffmpeg` 与 `funasr`，只存图文不需要它们。之后：
+按 [抖音环境准备说明](./douyin-transcribe/references/runtime-setup.md) 补齐并复检依赖后，用同一个 Python 采集：
 
 ```bash
-python3 scripts/transcribe.py "<抖音链接或整段分享文案>" ./out
+python3 tools/chubby_ingest.py "<抖音链接或整段分享文案>" -o ./out
 ```
-
-浏览器不在默认路径时用 `BROWSER_BIN` 指定。细节、失败处理和输出格式见
-[douyin-transcribe/SKILL.md](./douyin-transcribe/SKILL.md)。
 
 ## 上游文档
 

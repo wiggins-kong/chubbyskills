@@ -17,7 +17,7 @@ identical to upstream:
 | Douyin image posts | `/note/` and `/slides/` links work: text plus images localized into `<title>.assets/`, instead of failing as "not a video" |
 | Zhihu capture | Answers (`/answer/`) and columns (`zhuanlan.zhihu.com/p/`) extract full Markdown + localized images in `<title>.assets/`; mixed text+video posts keep full prose and the video link; pure question URLs (`/question/<qid>` without `/answer/`) exit without writing files; pure videos and `/video/` / `/zvideo/` transcribe via `yt-dlp` + `SenseVoice-Small` |
 | Desktop CDP fallback | `chubby_common/cdp.py` runs fast paths first and falls back to desktop `Edge`/`Chrome` + `websocket-client` with per-site local profiles (180s headed login/verify popup when headless fails), covering Bilibili subtitle anti-degradation, WeChat/Podcast login-free DOM gates, Zhihu, and `yt-dlp`/X cookie fallbacks |
-| 14-in-1 bundle | `install_skill.py --bundle` installs all 14 skills as a single `chubby` skill directory (one root `SKILL.md` + `tools/chubby_ingest.py` + 4 guides in `references/*.md`) |
+| 14-in-1 bundle | `install_skill.py --bundle` installs all 14 workflows as a single `chubby` skill directory. Douyin capture is available through `chubby`. |
 | New machine setup | `douyin-transcribe/scripts/bootstrap.py`: check, install, verify with a real link |
 
 ## 14-in-1 Unified `chubby` Bundle Install
@@ -43,29 +43,18 @@ This creates a single `chubby/` skill with one root `SKILL.md`: `tools/chubby_in
 
 ## Douyin: start on a new machine
 
-```bash
-git clone https://github.com/wiggins-kong/chubbyskills.git
-cd chubbyskills
-python3 tools/install_skill.py douyin-transcribe --dest <your agent skills directory>
-```
-
-From the installed skill directory, let the script tell you what is missing:
+Install `chubby` as shown above, then check the capture environment from the installed `chubby/` directory:
 
 ```bash
-python3 scripts/bootstrap.py                  # per-item check, prints install commands
-python3 scripts/bootstrap.py --install        # installs websocket-client only
-python3 scripts/bootstrap.py --probe "<a real Douyin link>"   # one live fetch
+python3 douyin-transcribe/scripts/bootstrap.py
+python3 douyin-transcribe/scripts/bootstrap.py --probe "<a real Douyin link>"
 ```
 
-Capture needs Python 3.9+, `websocket-client` and Edge/Chrome/Chromium 109+. Video transcription additionally
-needs `ffmpeg` and `funasr`; image posts do not. Then:
+Follow the [Douyin environment guide](./douyin-transcribe/references/runtime-setup.md) to set up and check the required dependencies, then use the same Python interpreter for capture:
 
 ```bash
-python3 scripts/transcribe.py "<Douyin link or whole share blurb>" ./out
+python3 tools/chubby_ingest.py "<Douyin link or whole share blurb>" -o ./out
 ```
-
-Set `BROWSER_BIN` when the browser is not in a default location. Details, failure handling and output format:
-[douyin-transcribe/SKILL.md](./douyin-transcribe/SKILL.md).
 
 ## Upstream documentation
 

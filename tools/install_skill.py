@@ -16,7 +16,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 COMMON_SKILLS = {
-    "bilibili-transcribe", "content-enrich", "douyin-transcribe",
+    "bilibili-transcribe", "content-enrich",
     "knowledge-base-management", "learning-notes-automation", "podcast-transcribe",
     "tiktok-transcribe", "wechat-article-ingest", "weibo-transcribe",
     "x-ingest",
@@ -25,6 +25,7 @@ COMMON_SKILLS = {
 SUPPORTED_SKILLS = COMMON_SKILLS | {
     "industry-intelligence-radar",
 }
+BUNDLED_SKILLS = SUPPORTED_SKILLS | {"douyin-transcribe"}
 DEFAULT_BUNDLE_NAME = "chubby"
 WORKFLOW_REFERENCE_SKILLS = (
     "content-enrich",
@@ -91,6 +92,8 @@ def bundle_skill_markdown(bundle_name, version):
         f"---\n\n"
         f"# {bundle_name} — 统一采集与知识库技能包\n\n"
         f"## 1. 统一内容采集入口\n\n"
+        f"采集抖音前，先按 `douyin-transcribe/references/runtime-setup.md` 检查和补齐当前任务的依赖，再用通过检查的 Python 运行采集。\n"
+        f"任一平台因依赖缺失而失败时，按该平台的依赖说明补齐并复检，随后保留原链接、输出、摘要及入库参数重跑。工具权限或系统条件阻塞时，说明具体失败项和所需操作。\n\n"
         f"所有链接、BV 号或本地音视频/PDF/Markdown 均优先通过统一入口执行：\n\n"
         f"```bash\n"
         f'python3 tools/chubby_ingest.py "<source>" -o output/\n'
@@ -98,7 +101,7 @@ def bundle_skill_markdown(bundle_name, version):
         f"```\n\n"
         f"- **自动路由**：`detect_skill()` 结合 `platforms/*.yaml` 自动匹配采集脚本或本地文档导入（`tools/import_document.py`）。\n"
         f"- **摘要加工**：传 `--enrich` 在采集后自动调用 `content-enrich/scripts/enrich.py` 写入 `summary`、`auto_tags` 与摘要区块。\n"
-        f"- **桌面 Chromium CDP 兜底**：需要登录或触发拦截时，自动复用本机 Edge/Chrome + `websocket-client` 与站点独立本地 profile；无头失败时切有头窗口等待登录/验证（默认 180 秒）。新机器可用 `python3 douyin-transcribe/scripts/bootstrap.py` 检查浏览器与依赖。\n"
+        f"- **桌面 Chromium CDP 兜底**：需要登录或触发拦截时，自动复用本机 Edge/Chrome + `websocket-client` 与站点独立本地 profile；无头失败时切有头窗口等待登录/验证（默认 180 秒）。\n"
         f"- **知乎纯问题链接**：遇到仅含 `/question/<qid>`、缺少 `/answer/<aid>` 的知乎链接时，`zhihu-transcribe/scripts/transcribe.py` 会直接提示并退出（不抓不写文件），请向用户索取具体回答链接（`/question/<qid>/answer/<aid>`）或专栏链接（`zhuanlan.zhihu.com/p/<pid>`）。\n\n"
         f"## 2. 按需加载工作流文档（`references/*.md`）\n\n"
         f"- `references/knowledge-base-management.md`：Obsidian 三层架构、入库归档、健康检查（`knowledge-base-management/scripts/vault_health_check.py`）、索引/简报（`tools/vault_index.py`、`tools/vault_curator.py`、`tools/evidence_brief.py`、`tools/import_document.py`）与 MCP（`knowledge-base-management/scripts/mcp_server.py`）。\n"
@@ -128,9 +131,9 @@ def skill_payload(name, repo_root):
 def bundle_payload(repo_root):
     """Collect all files for the unified bundle, omitting nested SKILL.md files."""
     files = []
-    for name in sorted(SUPPORTED_SKILLS):
+    for name in sorted(BUNDLED_SKILLS):
         skill = repo_root / name
-        if not (skill / "SKILL.md").is_file():
+        if name in SUPPORTED_SKILLS and not (skill / "SKILL.md").is_file():
             raise ValueError(f"Missing SKILL.md: {skill}")
         files.extend(
             (path, Path(name) / rel)
@@ -206,7 +209,7 @@ def clean_legacy_skills(destination, skip=()):
     removed = []
     preserved = []
     skip_set = set(skip)
-    for name in sorted(SUPPORTED_SKILLS):
+    for name in sorted(BUNDLED_SKILLS):
         if name in skip_set:
             continue
         legacy = destination / name
@@ -265,7 +268,7 @@ def install_skills(names, destination, repo_root=ROOT):
 
 
 def install_bundle(destination, bundle_name=DEFAULT_BUNDLE_NAME, repo_root=ROOT, clean_legacy=False):
-    """Install all supported skills as one self-contained unified skill bundle."""
+    """Install all workflows as one self-contained skill bundle."""
     if not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", bundle_name) or len(bundle_name) > 64:
         raise ValueError(f"Invalid bundle name: {bundle_name}")
     repo_root = Path(repo_root).resolve()
@@ -273,7 +276,7 @@ def install_bundle(destination, bundle_name=DEFAULT_BUNDLE_NAME, repo_root=ROOT,
         repo_root / "chubby_common",
         repo_root / "platforms",
         repo_root / "tools",
-        *(repo_root / n for n in SUPPORTED_SKILLS),
+        *(repo_root / n for n in BUNDLED_SKILLS),
     ]
     destination = _validate_destination(destination, source_roots)
     target = destination / bundle_name
@@ -292,7 +295,7 @@ def install_bundle(destination, bundle_name=DEFAULT_BUNDLE_NAME, repo_root=ROOT,
         manifest = {
             "skill": bundle_name,
             "bundle": True,
-            "skills": sorted(SUPPORTED_SKILLS),
+            "skills": sorted(BUNDLED_SKILLS),
             "version": version,
             "files": manifest_files,
         }
@@ -316,8 +319,8 @@ def install_bundle(destination, bundle_name=DEFAULT_BUNDLE_NAME, repo_root=ROOT,
 def main(argv=None):
     parser = argparse.ArgumentParser(description="Install portable skills with bundled local dependencies")
     parser.add_argument("skills", nargs="*", help="Full skill directory names (use --list to see them)")
-    parser.add_argument("--all", action="store_true", help="Install all supported skills")
-    parser.add_argument("--bundle", action="store_true", help="Install all skills as a single unified bundle")
+    parser.add_argument("--all", action="store_true", help="Install all standalone skills")
+    parser.add_argument("--bundle", action="store_true", help="Install the unified skill bundle, including Douyin")
     parser.add_argument(
         "--bundle-name",
         default=DEFAULT_BUNDLE_NAME,
@@ -334,7 +337,7 @@ def main(argv=None):
         dest="dest",
         help="Agent skills directory; no existing skill is overwritten",
     )
-    parser.add_argument("--list", action="store_true", help="List supported skill names")
+    parser.add_argument("--list", action="store_true", help="List standalone skill names")
     args = parser.parse_args(argv)
     if args.list:
         print("\n".join(sorted(SUPPORTED_SKILLS)))
